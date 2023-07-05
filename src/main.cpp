@@ -41,10 +41,25 @@ const uint8_t BDAT7 =  4;
 const uint8_t BDAT[] = {BDAT7,BDAT6,BDAT5,BDAT4,BDAT3};
 
 POOP16D_Chain chain(1);
+
 POOP16D_Canvas canvas({
     {0,0,0,0,0},
 },{&chain});
+
 POOP16D_GFX gfx(canvas);
+
+POOP16D_BitBangDriver driver(
+    chain,
+    GDX,
+    BLANK,
+    HP,
+    ADR0,
+    ADR1,
+    SCK_PANEL,
+    {RDAT7,RDAT6,RDAT5,RDAT4,RDAT3},
+    {GDAT7,GDAT6,GDAT5,GDAT4,GDAT3,GDAT2},
+    {BDAT7,BDAT6,BDAT5,BDAT4,BDAT3});
+
 
 void setup()
 {
@@ -52,24 +67,7 @@ void setup()
     SerialUSB.println("setup");
     pinMode(LED_BUILTIN, OUTPUT);
 
-    pinMode(GDX, OUTPUT);
-    pinMode(BLANK, OUTPUT);
-    pinMode(HP   , OUTPUT);
-    pinMode(ADR0 , OUTPUT);
-    pinMode(ADR1 , OUTPUT);
-    pinMode(SCK  , OUTPUT);
-    
-    for (int i=0; i<5; i++)
-    {
-        pinMode(RDAT[i], OUTPUT);
-        pinMode(GDAT[i], OUTPUT);
-        pinMode(BDAT[i], OUTPUT);
-    }
-    pinMode(GDAT2, OUTPUT);
-
-    digitalWrite(BLANK, HIGH);
-    digitalWrite(HP, LOW);
-    digitalWrite(SCK, HIGH);
+    driver.init();
 }
 
 void loop()
@@ -89,49 +87,5 @@ void loop()
     gfx.print("42");
     gfx.swapBuffers();
     
-    // once per ADR
-    for (uint8_t adr = 0; adr < 4; adr++)
-    {
-        uint16_t *buf = chain.rawFrontBuffer(adr);
-        uint16_t len = chain.length()*64;
-        // send pixel data
-        for (uint8_t pixel = 0; pixel < len; pixel++)
-        {
-            uint16_t color = buf[pixel];
-            digitalWrite(SCK_PANEL, LOW);
-            for (uint8_t bit = 0; bit < 5; bit++)
-            {
-                digitalWrite(RDAT[bit], (color & (1<<15))>>15);
-                color = color << 1;
-            }
-            for (uint8_t bit = 0; bit < 6; bit++)
-            {
-                digitalWrite(GDAT[bit], (color & (1<<15))>>15);
-                color = color << 1;
-            }
-            for (uint8_t bit = 0; bit < 5; bit++)
-            {
-                digitalWrite(BDAT[bit], (color & (1<<15))>>15);
-                color = color << 1;
-            }
-            digitalWrite(SCK_PANEL, HIGH);
-        }
-        
-        // set address
-        digitalWrite(ADR0, adr & (1<<0));
-        digitalWrite(ADR1, adr & (1<<1));
-
-        // latch in pixel data
-        digitalWrite(HP, HIGH);
-        digitalWrite(HP, LOW);
-        
-        // HACK: show it
-        digitalWrite(BLANK, LOW);
-        for (int i = 0; i < 255; i++)
-        {
-            digitalWrite(GDX, HIGH);
-            digitalWrite(GDX, LOW);
-        }
-        digitalWrite(BLANK, HIGH);
-    }
+    driver.showOnce();
 }
