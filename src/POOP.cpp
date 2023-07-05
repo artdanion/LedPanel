@@ -1,8 +1,5 @@
 #include <POOP.h>
 
-// TODO DEBUG HACK
-#include <Arduino.h>
-
 /*****************
  * POOP16D_Chain *
  *****************/

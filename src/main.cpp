@@ -1,6 +1,6 @@
 #include <Arduino.h>
 
-#include <POOP.h>
+#include <POOP_Arduino.h>
 
 // common control pins
 const uint8_t BLANK     = 22;
@@ -43,6 +43,7 @@ POOP16D_Chain chain(1);
 POOP16D_Canvas canvas({
     {0,0,0,0,0},
 });
+POOP16D_GFX gfx(canvas);
 
 void setup()
 {
@@ -88,12 +89,12 @@ void loop()
     if (angle<240) {red = 0, green = round((240-angle)*4.25-0.01); blue = 255;} else 
     if (angle<300) {red = round((angle-240)*4.25-0.01), green = 0; blue = 255;} else 
                    {red = 255, green = 0; blue = round((360-angle)*4.25-0.01);}
-                   
-    canvas.set(0, 0, red, green, blue);
-    canvas.set(0, 1, red, green, blue);
-    canvas.set(4, 1, red, green, blue);
-    canvas.set(15, 15, red, green, blue);
-    canvas.swapBuffers();
+    uint16_t color = ((red & 0xF8) << 8) | ((green & 0xFC) << 3) | (blue >> 3);
+    gfx.drawRect(0, 0, 16, 16, color);
+    gfx.setTextColor(color);
+    gfx.setCursor(2, 4);
+    gfx.print("42");
+    gfx.swapBuffers();
     
     // once per ADR
     for (uint8_t adr = 0; adr < 4; adr++)
