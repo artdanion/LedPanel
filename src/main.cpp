@@ -3,25 +3,27 @@
 #include <POOP_Arduino.h>
 
 // common control pins
-const uint8_t BLANK     = 22;
-const uint8_t HP        = 21;
-const uint8_t RGSEL     = 20;
-const uint8_t CENA      = 19;
+const uint8_t GDX       = 21; // GDR, GDG and GDB combined
+const uint8_t BLANK     = 20;
+const uint8_t HP        = 19;
 const uint8_t ADR0      = 18;
 const uint8_t ADR1      = 17;
 const uint8_t SCK_PANEL = 16;
 
+/* color pins are like this on purpose, because this way
+ * pins 0-15 map exactly to bits 0-15 of 16bit RGB colors
+ * this will be necessary for PIO later
+ */
+
 // red pins
-const uint8_t GDR   = 26;
-const uint8_t RDAT3 =  0;
-const uint8_t RDAT4 =  1;
-const uint8_t RDAT5 =  2;
-const uint8_t RDAT6 =  3;
-const uint8_t RDAT7 =  4;
+const uint8_t RDAT3 = 11;
+const uint8_t RDAT4 = 12;
+const uint8_t RDAT5 = 13;
+const uint8_t RDAT6 = 14;
+const uint8_t RDAT7 = 15;
 const uint8_t RDAT[] = {RDAT7,RDAT6,RDAT5,RDAT4,RDAT3};
 
 // green pins
-const uint8_t GDG   = 27;
 const uint8_t GDAT2 =  5;
 const uint8_t GDAT3 =  6;
 const uint8_t GDAT4 =  7;
@@ -31,12 +33,11 @@ const uint8_t GDAT7 = 10;
 const uint8_t GDAT[] = {GDAT7,GDAT6,GDAT5,GDAT4,GDAT3,GDAT2};
 
 // blue pins
-const uint8_t GDB   = 28;
-const uint8_t BDAT3 = 11;
-const uint8_t BDAT4 = 12;
-const uint8_t BDAT5 = 13;
-const uint8_t BDAT6 = 14;
-const uint8_t BDAT7 = 15;
+const uint8_t BDAT3 =  0;
+const uint8_t BDAT4 =  1;
+const uint8_t BDAT5 =  2;
+const uint8_t BDAT6 =  3;
+const uint8_t BDAT7 =  4;
 const uint8_t BDAT[] = {BDAT7,BDAT6,BDAT5,BDAT4,BDAT3};
 
 POOP16D_Chain chain(1);
@@ -51,17 +52,13 @@ void setup()
     SerialUSB.println("setup");
     pinMode(LED_BUILTIN, OUTPUT);
 
+    pinMode(GDX, OUTPUT);
     pinMode(BLANK, OUTPUT);
     pinMode(HP   , OUTPUT);
-    pinMode(RGSEL, OUTPUT);
-    pinMode(CENA , OUTPUT);
     pinMode(ADR0 , OUTPUT);
     pinMode(ADR1 , OUTPUT);
     pinMode(SCK  , OUTPUT);
     
-    pinMode(GDR, OUTPUT);
-    pinMode(GDG, OUTPUT);
-    pinMode(GDB, OUTPUT);
     for (int i=0; i<5; i++)
     {
         pinMode(RDAT[i], OUTPUT);
@@ -72,8 +69,6 @@ void setup()
 
     digitalWrite(BLANK, HIGH);
     digitalWrite(HP, LOW);
-    digitalWrite(RGSEL, LOW);
-    digitalWrite(CENA, LOW);
     digitalWrite(SCK, HIGH);
 }
 
@@ -134,13 +129,8 @@ void loop()
         digitalWrite(BLANK, LOW);
         for (int i = 0; i < 255; i++)
         {
-            digitalWrite(GDB, HIGH);
-            digitalWrite(GDG, HIGH);
-            digitalWrite(GDR, HIGH);
-
-            digitalWrite(GDB, LOW);
-            digitalWrite(GDG, LOW);
-            digitalWrite(GDR, LOW);
+            digitalWrite(GDX, HIGH);
+            digitalWrite(GDX, LOW);
         }
         digitalWrite(BLANK, HIGH);
     }
