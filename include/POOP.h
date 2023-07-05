@@ -41,17 +41,17 @@ class POOP16D_Canvas
 {
 private:
     std::vector<POOP_PanelConfig> layout_;
-    std::vector<POOP16D_Chain*> chains;
+    std::vector<POOP16D_Chain*> chains_;
     uint16_t width_;
     uint16_t height_;
     void computeSize();
 public:
-    POOP16D_Canvas(const std::vector<POOP_PanelConfig> &layout);
-    POOP16D_Canvas(const std::vector<POOP_PanelConfig> &&layout);
+    POOP16D_Canvas(const std::vector<POOP_PanelConfig> &layout, const std::vector<POOP16D_Chain*> &chains);
+    POOP16D_Canvas(const std::vector<POOP_PanelConfig> &&layout, const std::vector<POOP16D_Chain*> &&chains);
     void setLayout(const std::vector<POOP_PanelConfig> &layout);
     void setLayout(const std::vector<POOP_PanelConfig> &&layout);
-    void setChain(uint8_t id, POOP16D_Chain &chain);
-    void unsetChain(uint8_t id);
+    void setChains(const std::vector<POOP16D_Chain*> &chains);
+    void setChains(const std::vector<POOP16D_Chain*> &&chains);
     uint16_t width();
     uint16_t height();
     void swapBuffers();

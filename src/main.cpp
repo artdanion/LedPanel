@@ -42,7 +42,7 @@ const uint8_t BDAT[] = {BDAT7,BDAT6,BDAT5,BDAT4,BDAT3};
 POOP16D_Chain chain(1);
 POOP16D_Canvas canvas({
     {0,0,0,0,0},
-});
+},{&chain});
 POOP16D_GFX gfx(canvas);
 
 void setup()
@@ -75,8 +75,6 @@ void setup()
     digitalWrite(RGSEL, LOW);
     digitalWrite(CENA, LOW);
     digitalWrite(SCK, HIGH);
-    
-    canvas.setChain(0,chain);
 }
 
 void loop()

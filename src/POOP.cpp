@@ -70,14 +70,14 @@ void POOP16D_Canvas::computeSize()
     height_ = h;
 }
 
-POOP16D_Canvas::POOP16D_Canvas(const std::vector<POOP_PanelConfig> &layout)
-: layout_(layout)
+POOP16D_Canvas::POOP16D_Canvas(const std::vector<POOP_PanelConfig> &layout, const std::vector<POOP16D_Chain*> &chains)
+: layout_(layout), chains_(chains)
 {
     computeSize();
 }
 
-POOP16D_Canvas::POOP16D_Canvas(const std::vector<POOP_PanelConfig> &&layout)
-: layout_(layout)
+POOP16D_Canvas::POOP16D_Canvas(const std::vector<POOP_PanelConfig> &&layout, const std::vector<POOP16D_Chain*> &&chains)
+: layout_(layout), chains_(chains)
 {
     computeSize();
 }
@@ -94,16 +94,14 @@ void POOP16D_Canvas::setLayout(const std::vector<POOP_PanelConfig> &&layout)
     computeSize();
 }
 
-void POOP16D_Canvas::setChain(uint8_t id, POOP16D_Chain &chain)
+void POOP16D_Canvas::setChains(const std::vector<POOP16D_Chain*> &chains)
 {
-    if (chains.size() < id+1)
-        chains.resize(id+1, nullptr);
-    chains[id] = &chain;
+    chains_ = chains;
 }
 
-void POOP16D_Canvas::unsetChain(uint8_t id)
+void POOP16D_Canvas::setChains(const std::vector<POOP16D_Chain*> &&chains)
 {
-    chains[id] = nullptr;
+    chains_ = chains;
 }
 
 uint16_t POOP16D_Canvas::width()
@@ -118,7 +116,7 @@ uint16_t POOP16D_Canvas::height()
 
 void POOP16D_Canvas::swapBuffers()
 {
-    for (POOP16D_Chain *chain : chains) {
+    for (POOP16D_Chain *chain : chains_) {
         chain->swapBuffers();
     }
 }
@@ -127,7 +125,7 @@ void POOP16D_Canvas::set(uint16_t x, uint16_t y, uint16_t color)
 {
     for (POOP_PanelConfig &panel : layout_)
     {
-        if (x >= panel.x && x < panel.x+16 && y >= panel.y && y < panel.y+16 && chains[panel.chain] != nullptr)
+        if (x >= panel.x && x < panel.x+16 && y >= panel.y && y < panel.y+16 && chains_[panel.chain] != nullptr)
         {
             x -= panel.x;
             y -= panel.y;
@@ -148,7 +146,7 @@ void POOP16D_Canvas::set(uint16_t x, uint16_t y, uint16_t color)
                 y = 16 - 1 - t;
                 break;
             }
-            chains[panel.chain]->set(panel.index, x, y, color);
+            chains_[panel.chain]->set(panel.index, x, y, color);
             break;
         }
     }
