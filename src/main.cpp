@@ -21,7 +21,6 @@ const uint8_t RDAT4 = 12;
 const uint8_t RDAT5 = 13;
 const uint8_t RDAT6 = 14;
 const uint8_t RDAT7 = 15;
-const uint8_t RDAT[] = {RDAT7,RDAT6,RDAT5,RDAT4,RDAT3};
 
 // green pins
 const uint8_t GDAT2 =  5;
@@ -30,7 +29,6 @@ const uint8_t GDAT4 =  7;
 const uint8_t GDAT5 =  8;
 const uint8_t GDAT6 =  9;
 const uint8_t GDAT7 = 10;
-const uint8_t GDAT[] = {GDAT7,GDAT6,GDAT5,GDAT4,GDAT3,GDAT2};
 
 // blue pins
 const uint8_t BDAT3 =  0;
@@ -38,7 +36,6 @@ const uint8_t BDAT4 =  1;
 const uint8_t BDAT5 =  2;
 const uint8_t BDAT6 =  3;
 const uint8_t BDAT7 =  4;
-const uint8_t BDAT[] = {BDAT7,BDAT6,BDAT5,BDAT4,BDAT3};
 
 POOP16D_Chain chain(1);
 
