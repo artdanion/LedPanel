@@ -16,51 +16,43 @@ private:
     uint8_t length_;
     std::unique_ptr<std::array<std::vector<uint16_t>,4>> frontbuf, backbuf;
 public:
+    POOP16D_Chain(uint8_t l);
+    void resize(uint8_t l);
+    void swapBuffers();
+    void set(uint8_t panel, uint8_t x, uint8_t y, uint16_t color);
+    void set(uint8_t panel, uint8_t x, uint8_t y, uint8_t r, uint8_t g, uint8_t b);
+    uint8_t length();
+    uint16_t* rawFrontBuffer(uint8_t adr);
+};
 
-    POOP16D_Chain(uint8_t l)
-    {
-        frontbuf = std::make_unique<std::array<std::vector<uint16_t>,4>>();
-        backbuf = std::make_unique<std::array<std::vector<uint16_t>,4>>();
-        resize(l);
-    }
-    
-    void resize(uint8_t l)
-    {
-        length_ = l;
-        for (uint8_t adr = 0; adr < 4; adr++)
-        {
-            (*frontbuf)[adr].resize(64*l,0);
-            (*backbuf)[adr].resize(64*l,0);
-        }
-    }
+struct POOP_PanelConfig
+{
+    uint8_t chain;
+    uint8_t index;
+    uint16_t x;
+    uint16_t y;
+    uint8_t rotation;
+};
 
-    void swapBuffers()
-    {
-        frontbuf.swap(backbuf);
-    }
-    
-    void set(uint8_t panel, uint8_t x, uint8_t y, uint16_t color)
-    {
-        if (!(panel < length_ && x < 16 && y < 16))
-            return;
-        uint8_t adr = x % 4;
-        uint16_t pos = (length_-1-panel)*64 + (x/4)*16 + y;
-        (*backbuf)[adr][pos] = color;
-    }
-
-    void set(uint8_t panel, uint8_t x, uint8_t y, uint8_t r, uint8_t g, uint8_t b)
-    {
-        uint16_t color = ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3);
-        set(panel, x, y, color);
-    }
-
-    uint8_t length()
-    {
-        return length_;
-    }
-
-    uint16_t* rawFrontBuffer(uint8_t adr)
-    {
-        return (*frontbuf)[adr].data();
-    }
+// 16bit Color Dual-Buffer Canvas
+class POOP16D_Canvas
+{
+private:
+    std::vector<POOP_PanelConfig> layout_;
+    std::vector<POOP16D_Chain*> chains;
+    uint16_t width_;
+    uint16_t height_;
+    void computeSize();
+public:
+    POOP16D_Canvas(const std::vector<POOP_PanelConfig> &layout);
+    POOP16D_Canvas(const std::vector<POOP_PanelConfig> &&layout);
+    void setLayout(const std::vector<POOP_PanelConfig> &layout);
+    void setLayout(const std::vector<POOP_PanelConfig> &&layout);
+    void setChain(uint8_t id, POOP16D_Chain &chain);
+    void unsetChain(uint8_t id);
+    uint16_t width();
+    uint16_t height();
+    void swapBuffers();
+    void set(uint16_t x, uint16_t y, uint16_t color);
+    void set(uint16_t x, uint16_t y, uint8_t r, uint8_t g, uint8_t b);
 };

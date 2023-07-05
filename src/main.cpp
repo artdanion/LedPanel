@@ -40,6 +40,9 @@ const uint8_t BDAT7 = 15;
 const uint8_t BDAT[] = {BDAT7,BDAT6,BDAT5,BDAT4,BDAT3};
 
 POOP16D_Chain chain(1);
+POOP16D_Canvas canvas({
+    {0,0,0,0,0},
+});
 
 void setup()
 {
@@ -71,6 +74,8 @@ void setup()
     digitalWrite(RGSEL, LOW);
     digitalWrite(CENA, LOW);
     digitalWrite(SCK, HIGH);
+    
+    canvas.setChain(0,chain);
 }
 
 void loop()
@@ -84,10 +89,11 @@ void loop()
     if (angle<300) {red = round((angle-240)*4.25-0.01), green = 0; blue = 255;} else 
                    {red = 255, green = 0; blue = round((360-angle)*4.25-0.01);}
                    
-    chain.set(0, 0, 0, red, green, blue);
-    chain.set(0, 0, 1, red, green, blue);
-    chain.set(0, 4, 1, red, green, blue);
-    chain.swapBuffers();
+    canvas.set(0, 0, red, green, blue);
+    canvas.set(0, 1, red, green, blue);
+    canvas.set(4, 1, red, green, blue);
+    canvas.set(15, 15, red, green, blue);
+    canvas.swapBuffers();
     
     // once per ADR
     for (uint8_t adr = 0; adr < 4; adr++)
