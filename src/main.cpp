@@ -1,5 +1,7 @@
 #include <Arduino.h>
 
+#include <POOP.h>
+
 // common control pins
 const uint8_t BLANK     = 22;
 const uint8_t HP        = 21;
@@ -36,6 +38,8 @@ const uint8_t BDAT5 = 13;
 const uint8_t BDAT6 = 14;
 const uint8_t BDAT7 = 15;
 const uint8_t BDAT[] = {BDAT7,BDAT6,BDAT5,BDAT4,BDAT3};
+
+POOP16D_Chain chain(1);
 
 void setup()
 {
@@ -79,31 +83,36 @@ void loop()
     if (angle<240) {red = 0, green = round((240-angle)*4.25-0.01); blue = 255;} else 
     if (angle<300) {red = round((angle-240)*4.25-0.01), green = 0; blue = 255;} else 
                    {red = 255, green = 0; blue = round((360-angle)*4.25-0.01);}
+                   
+    chain.set(0, 0, 0, red, green, blue);
+    chain.set(0, 0, 1, red, green, blue);
+    chain.set(0, 4, 1, red, green, blue);
+    chain.swapBuffers();
     
     // once per ADR
     for (uint8_t adr = 0; adr < 4; adr++)
-    {        
+    {
+        uint16_t *buf = chain.rawFrontBuffer(adr);
+        uint16_t len = chain.length()*64;
         // send pixel data
-        for (uint8_t pixel = 0; pixel < 64; pixel++)
+        for (uint8_t pixel = 0; pixel < len; pixel++)
         {
-            uint8_t r = red;
-            uint8_t g = green;
-            uint8_t b = blue;
+            uint16_t color = buf[pixel];
             digitalWrite(SCK_PANEL, LOW);
             for (uint8_t bit = 0; bit < 5; bit++)
             {
-                digitalWrite(RDAT[bit], r & (1<<7));
-                r = r << 1;
+                digitalWrite(RDAT[bit], (color & (1<<15))>>15);
+                color = color << 1;
             }
             for (uint8_t bit = 0; bit < 6; bit++)
             {
-                digitalWrite(GDAT[bit], g & (1<<7));
-                g = g << 1;
+                digitalWrite(GDAT[bit], (color & (1<<15))>>15);
+                color = color << 1;
             }
             for (uint8_t bit = 0; bit < 5; bit++)
             {
-                digitalWrite(BDAT[bit], b & (1<<7));
-                b = b << 1;
+                digitalWrite(BDAT[bit], (color & (1<<15))>>15);
+                color = color << 1;
             }
             digitalWrite(SCK_PANEL, HIGH);
         }
