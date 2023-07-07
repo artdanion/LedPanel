@@ -7,7 +7,7 @@
 #include <hardware/dma.h>
 #include <hardware/irq.h>
 #include <hardware/gpio.h>
-#include <hardware/pwm.h>
+#include <hardware/timer.h>
 #include <pico/multicore.h>
 
 // common control pins
@@ -45,10 +45,10 @@ const uint8_t BDAT5 =  2;
 const uint8_t BDAT6 =  3;
 const uint8_t BDAT7 =  4;
 
-POOP16D_Chain chain(1);
+POOP16D_Chain chain(16);
 
 POOP16D_Canvas canvas({
-    {0,0,0,0,2},
+    {0,0,0,0,0},
 },{&chain});
 
 POOP16D_GFX gfx(canvas);
@@ -70,30 +70,44 @@ uint sm;
 uint dma_chan;
 dma_channel_config dmac;
 
+uint slice_num;
+
 uint8_t adr = 0;
 
 void irqhandler()
 {
-        digitalWrite(BLANK, HIGH);
+    busy_wait_us(2);
+    // set address
+    gpio_put(ADR0, adr & (1<<0));
+    gpio_put(ADR1, adr & (1<<1));
+    
+    // latch in pixel data
+    busy_wait_us(6);
+    gpio_put(HP, HIGH);
+    busy_wait_us(1);
+    gpio_put(HP, LOW);
 
-        // latch in pixel data
-        digitalWrite(HP, HIGH);
-        digitalWrite(HP, LOW);
+    busy_wait_us(1);
+    gpio_put(BLANK, LOW);
+    for (uint16_t value = 0; value < 256; value++) {
+        busy_wait_us(1);
+        gpio_put(GDX, HIGH);
+        busy_wait_us(1);
+        gpio_put(GDX, LOW);
+    }
+    gpio_put(BLANK, HIGH);
 
-        // set address
-        digitalWrite(ADR0, adr & (1<<0));
-        digitalWrite(ADR1, adr & (1<<1));
-
-        adr = (adr+1)%4;
-        uint16_t *buf = chain.rawFrontBuffer(adr);
-        uint16_t len = 64;
-
-        // send pixel data
-        pio_sm_clear_fifos(pio, sm);
-        pio_sm_put_blocking(pio, sm, len);;
-        dma_channel_set_read_addr(dma_chan, buf, true);
-        pio_interrupt_clear(pio,0);
-        digitalWrite(BLANK, LOW);
+    adr = (adr+1)%4;
+    uint16_t *buf = chain.rawFrontBuffer(adr);
+    uint16_t len = chain.length() * 64;
+    
+    // send pixel data
+    dma_channel_abort(dma_chan);
+    pio_sm_clear_fifos(pio, sm);
+    pio_sm_put_blocking(pio, sm, len-1);;
+    dma_channel_transfer_from_buffer_now(dma_chan, buf, len);
+            
+    pio_interrupt_clear(pio,0);
 }
 
 void setup1()
@@ -107,16 +121,26 @@ void setup1()
     digitalWrite(BLANK, HIGH);
     digitalWrite(HP, LOW);
 
+    //gpio_set_slew_rate(HP, GPIO_SLEW_RATE_FAST);
+    //gpio_set_drive_strength(HP, GPIO_DRIVE_STRENGTH_12MA);
+
     pio = pio0;
     uint offset = pio_add_program(pio, &pio16bit_program);
     sm = pio_claim_unused_sm(pio, true);
     pio_sm_config c = pio16bit_program_get_default_config(offset);
-    sm_config_set_clkdiv_int_frac(&c, 128, 1);
+    sm_config_set_clkdiv(&c, 3);
     sm_config_set_sideset_pins(&c, SCK_PANEL);
-    sm_config_set_out_shift(&c, true, true, 16);
+    sm_config_set_out_shift(&c, true, false, 0);
     sm_config_set_out_pins(&c, 0, 16);
+    sm_config_set_fifo_join(&c, PIO_FIFO_JOIN_TX);
     for (uint8_t pin = 0; pin < 16; pin++)
+    {
         pio_gpio_init(pio, pin);
+        //gpio_set_slew_rate(pin, GPIO_SLEW_RATE_FAST);
+        //gpio_set_drive_strength(pin, GPIO_DRIVE_STRENGTH_12MA);
+    }
+    //gpio_set_slew_rate(SCK_PANEL, GPIO_SLEW_RATE_FAST);
+    //gpio_set_drive_strength(SCK_PANEL, GPIO_DRIVE_STRENGTH_12MA);
     pio_sm_set_consecutive_pindirs(pio, sm, 0, 16, true);
     pio_sm_set_consecutive_pindirs(pio, sm, SCK_PANEL, 1, true);
     pio_gpio_init(pio, SCK_PANEL);
@@ -128,27 +152,20 @@ void setup1()
     channel_config_set_write_increment(&dmac, false);
     channel_config_set_transfer_data_size(&dmac, DMA_SIZE_16);
     channel_config_set_dreq(&dmac, pio_get_dreq(pio, sm, true));
-
-    gpio_set_function(GDX, GPIO_FUNC_PWM);
-    pwm_config pwmc = pwm_get_default_config();
-    uint slice_num = pwm_gpio_to_slice_num(GDX);
-    pwm_set_wrap(slice_num, 6);
-    pwm_set_chan_level(slice_num, PWM_CHAN_A, 3);
-    pwm_set_chan_level(slice_num, PWM_CHAN_B, 3);
-    pwm_set_clkdiv_int_frac(slice_num, 5, 1);
-    pwm_set_enabled(slice_num, true);
-
+    
+    //gpio_set_slew_rate(GDX, GPIO_SLEW_RATE_FAST);
+    //gpio_set_drive_strength(GDX, GPIO_DRIVE_STRENGTH_12MA);
+    
     irq_set_exclusive_handler(PIO0_IRQ_0, irqhandler);
 
     pio_set_irq0_source_enabled(pio, pis_interrupt0, true);
     irq_set_enabled(PIO0_IRQ_0, true);
 
-    uint16_t len = 64;
     // send pixel data
     dma_channel_configure(dma_chan, &dmac,
         &pio->txf[sm],      // Destination pointer
         NULL,                // Source pointer
-        len,                // Number of transfers
+        0,                // Number of transfers
         false                // Start immediately
     );
 
@@ -183,8 +200,9 @@ void loop()
     gfx.setTextColor(color);
     gfx.setCursor(2, 4);
     gfx.print("42");
-
+    gfx.fillRect(0, 0, 4, 16, color16::black);
+    
+    SerialUSB.print(".");
+    
     gfx.swapBuffers();
-
-    //SerialUSB.println(multicore_fifo_pop_blocking());
 }
