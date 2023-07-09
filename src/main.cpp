@@ -58,9 +58,9 @@ POOP16D_RP2040Driver driver(
 
 void setup()
 {
-    SerialUSB.begin(115200);
+    Serial.begin(115200);
     delay(1000);
-    SerialUSB.println("setup");
+    Serial.println("setup");
     pinMode(LED_BUILTIN, OUTPUT);
 
     driver.start();
@@ -85,7 +85,7 @@ void loop()
     gfx.setCursor(2, 4);
     gfx.print("42");
     
-    SerialUSB.print(".");
+    Serial.print(".");
     
     gfx.swapBuffers();
 }
