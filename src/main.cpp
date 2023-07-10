@@ -10,32 +10,7 @@ const uint8_t ADR0      = 18;
 const uint8_t ADR1      = 17;
 const uint8_t SCK_PANEL = 16;
 
-/* color pins are like this on purpose, because this way
- * pins 0-15 map exactly to bits 0-15 of 16bit RGB colors
- * this will be necessary for PIO later
- */
-
-// red pins
-const uint8_t RDAT3 = 11;
-const uint8_t RDAT4 = 12;
-const uint8_t RDAT5 = 13;
-const uint8_t RDAT6 = 14;
-const uint8_t RDAT7 = 15;
-
-// green pins
-const uint8_t GDAT2 =  5;
-const uint8_t GDAT3 =  6;
-const uint8_t GDAT4 =  7;
-const uint8_t GDAT5 =  8;
-const uint8_t GDAT6 =  9;
-const uint8_t GDAT7 = 10;
-
-// blue pins
-const uint8_t BDAT3 =  0;
-const uint8_t BDAT4 =  1;
-const uint8_t BDAT5 =  2;
-const uint8_t BDAT6 =  3;
-const uint8_t BDAT7 =  4;
+const uint8_t DAT_BASE = 0;
 
 POOP16D_Chain chain(1);
 
@@ -53,7 +28,7 @@ POOP16D_RP2040Driver driver(
     ADR0,
     ADR1,
     SCK_PANEL,
-    0,
+    DAT_BASE,
     pio0);
 
 void setup()
@@ -61,7 +36,6 @@ void setup()
     Serial.begin(115200);
     delay(1000);
     Serial.println("setup");
-    pinMode(LED_BUILTIN, OUTPUT);
 
     driver.start();
 }
