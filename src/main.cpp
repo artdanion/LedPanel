@@ -37,11 +37,11 @@ const uint8_t BDAT5 =  2;
 const uint8_t BDAT6 =  3;
 const uint8_t BDAT7 =  4;
 
-POOP16D_Chain chain(16);
+POOP16D_Chain chain(1);
 
 POOP16D_Canvas canvas({
     {0,0,0,0,0},
-},{&chain});
+},{chain});
 
 POOP16D_GFX gfx(canvas);
 
