@@ -62,7 +62,7 @@ long unsigned int last = 0;
 uint16_t interval;
 // Set by the MQTT callback on core 0, read by the display loop on core 1.
 volatile bool msg_arrived = false;
-volatile bool nyan_requested = false;
+volatile int16_t mode_request = -1; // LOGO or NYANCAT from SGT/mode, -1 = none
 
 String title("SiSi Grant Ticker");
 String name("SiSi Grant Ticker");
@@ -74,7 +74,7 @@ const std::string mqtt_topic = "SGT/msg";
 const std::string mqtt_topic_font = "SGT/font";
 const std::string mqtt_topic_speed = "SGT/speed";
 const std::string mqtt_topic_brightness = "SGT/brightness";
-const std::string mqtt_topic_mode = "SGT/mode"; // "nyan" = one Nyan Cat run across the panel
+const std::string mqtt_topic_mode = "SGT/mode"; // "nyan" = one Nyan Cat run, "sisi" = the logo
 
 WiFiClient wifiClient;
 PubSubClient mqtt(wifiClient);
@@ -207,7 +207,11 @@ void mqttCallback(char *topic_cstr, byte *payload_buf, unsigned int payload_len)
         Serial.println(data.c_str());
         if (data == "nyan")
         {
-            nyan_requested = true;
+            mode_request = NYANCAT;
+        }
+        else if (data == "sisi")
+        {
+            mode_request = LOGO;
         }
     }
     if (topic_cstr == mqtt_topic_brightness)
@@ -336,13 +340,21 @@ void loop1()
 {
     // Nyan Cat runs once across the panel: after every fifth text pass, or right away on SGT/mode "nyan".
     // nyanCat() switches back to the logo at the end of the run.
-    if (cycleCounter >= 5 || nyan_requested)
+    int16_t request = mode_request;
+    if (request != -1)
+        mode_request = -1;
+    if (cycleCounter >= 5 || request == NYANCAT)
     {
         mode = NYANCAT;
         nyanX = -NYAN_WIDTH;
         frameIndex = 0;
         cycleCounter = 0;
-        nyan_requested = false;
+    }
+    // SGT/mode "sisi": back to the bouncing logo right away; it stays until the next message.
+    else if (request == LOGO)
+    {
+        mode = LOGO;
+        cycleCounter = 0;
     }
 
     // A new message waits until a Nyan Cat run has finished, so the run is always complete.

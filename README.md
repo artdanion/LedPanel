@@ -6,6 +6,7 @@ messages over MQTT.
 
 The panel shows a bouncing logo. A new MQTT message scrolls across in rainbow colours.
 After every fifth pass, or on request, Nyan Cat runs across once, then the logo returns.
+The logo can also be called back at any time (`SGT/mode` `sisi`).
 
 ## Build
 
@@ -25,6 +26,7 @@ Core 0 handles WiFi and MQTT, core 1 drives the panels.
 | `SGT/speed` | `1`–`100` | scroll speed of the text |
 | `SGT/brightness` | `0`–`1` (e.g. `0.5`) | panel brightness |
 | `SGT/mode` | `nyan` | one Nyan Cat run across the panel, right away |
+| `SGT/mode` | `sisi` | back to the bouncing SiSi Grant logo, right away; it stays until the next message |
 
 Example:
 
